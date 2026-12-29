@@ -135,9 +135,10 @@ fun CalibrationScreen(onSaved: (TapCalibration) -> Unit, onDone: () -> Unit) {
             )
             HeroNumber(
                 stringResource(R.string.calibration_progress, taps, calibrator.targetTaps),
-                if (saved) JrColors.Active else JrColors.Primary,
                 Modifier.weight(1f).fillMaxWidth(),
-                heightFraction = 0.6f,
+                color = if (saved) JrColors.Active else JrColors.Primary,
+                heightFraction = 0.35f,
+                slanted = false,
             )
         }
         EdgeButton(

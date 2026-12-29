@@ -3,8 +3,6 @@ package com.justreps.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -57,15 +55,14 @@ class ScreenshotTest {
         File(out, "$name.png").outputStream().use { roundMask(bmp).compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    /** Blacks out everything outside the inscribed circle. */
+    /** Greys out everything outside the inscribed circle, like the round display. */
     private fun roundMask(src: Bitmap): Bitmap {
-        val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
-        val c = Canvas(out)
-        c.drawColor(android.graphics.Color.rgb(40, 40, 40))
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        c.drawCircle(src.width / 2f, src.height / 2f, minOf(src.width, src.height) / 2f, p)
-        p.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-        c.drawBitmap(src, 0f, 0f, p)
+        val out = src.copy(Bitmap.Config.ARGB_8888, true)
+        val outside = android.graphics.Path().apply {
+            addCircle(src.width / 2f, src.height / 2f, minOf(src.width, src.height) / 2f, android.graphics.Path.Direction.CW)
+            fillType = android.graphics.Path.FillType.INVERSE_WINDING
+        }
+        Canvas(out).drawPath(outside, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(40, 40, 40) })
         return out
     }
 

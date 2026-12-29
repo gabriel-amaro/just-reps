@@ -50,6 +50,11 @@ Android Studio works too: open the folder.
 A ready-made development build is at `dist/just-reps-debug.apk`.
 
 `ScreenshotTest` (part of `:app:testDebugUnitTest`) renders every main screen on the JVM with Robolectric at round 227 dp and 192 dp sizes and writes PNGs to `app/build/screenshots/`. Use it to check the layout without a watch or emulator.
+`ComponentScreenshotTest` does the same for the design-system components (hero numbers, state band, stripe motif, state labels) at 227 dp and 192 dp and at font scale 1.3, and writes a contact sheet to `app/build/screenshots/contact-phase1.png`. The UI spec is [docs/design/UI_SPEC.md](docs/design/UI_SPEC.md).
+
+## Fonts
+
+- **Teko** (variable, weight 300–700), by the Teko Project Authors, licensed under the SIL Open Font License 1.1. Bundled as `app/src/main/res/font/teko_variable.ttf` (from [google/fonts `ofl/teko`](https://github.com/google/fonts/tree/main/ofl/teko), file `Teko[wght].ttf`, unmodified); the licence ships with the app at `app/src/main/assets/licenses/teko-OFL.txt`. Used only for display text (hero numbers, state labels, wordmark); everything else uses the system font.
 
 ## Install on the Galaxy Watch 8 (ADB over Wi-Fi)
 

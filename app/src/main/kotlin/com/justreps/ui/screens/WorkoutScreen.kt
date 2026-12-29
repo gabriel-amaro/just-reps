@@ -133,7 +133,7 @@ private fun ModeLabel(mode: CountMode, color: Color) {
 private fun ReadyToStart(state: SessionState) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize().padding(vertical = 28.dp)) {
         ModeLabel(state.mode, JrColors.Secondary)
-        HeroNumber("0", JrColors.Primary, Modifier.weight(1f).fillMaxWidth(), heightFraction = 0.75f)
+        HeroNumber("0", Modifier.weight(1f).fillMaxWidth(), heightFraction = 0.45f)
         Text(
             stringResource(if (state.mode == CountMode.TAP) R.string.tap_hint else R.string.start_moving),
             color = JrColors.Secondary,
@@ -164,10 +164,10 @@ private fun ActiveSet(state: SessionState, ambient: Boolean, repPulses: Flow<Int
                 Pulse(repPulses, enabled = !ambient) {
                     HeroNumber(
                         state.currentReps.toString(),
-                        accent,
                         Modifier.fillMaxSize().testTag("rep-count"),
-                        heightFraction = 0.92f,
-                        weight = if (ambient) FontWeight.Light else FontWeight.SemiBold,
+                        color = accent,
+                        heightFraction = 0.55f,
+                        ambient = ambient,
                     )
                 }
             }
@@ -220,7 +220,7 @@ private fun Resting(state: SessionState, ambient: Boolean) {
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize().padding(vertical = 34.dp, horizontal = 20.dp)) {
             Text(stringResource(R.string.rest).uppercase(), color = accent, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.5.sp)
-            HeroNumber(RestTimer.format(remaining), JrColors.Primary, Modifier.weight(1f).fillMaxWidth().testTag("rest-time"), heightFraction = 0.8f)
+            HeroNumber(RestTimer.format(remaining), Modifier.weight(1f).fillMaxWidth().testTag("rest-time"), heightFraction = 0.5f, ambient = ambient)
             state.completedSets.lastOrNull()?.let {
                 Text(pluralStringResource(R.plurals.last_set_reps, it.reps, it.reps), color = JrColors.Secondary, style = MaterialTheme.typography.labelMedium)
             }
