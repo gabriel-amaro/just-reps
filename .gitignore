@@ -1,0 +1,23 @@
+# Gradle / build
+.gradle/
+build/
+**/build/
+.kotlin/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# APKs: only the curated dev build in dist/ is tracked
+*.apk
+*.aab
+!dist/*.apk
+
+# Diagnostic recordings pulled from the watch
+recordings/
+*.recording.csv

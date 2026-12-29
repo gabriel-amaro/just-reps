@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: a second launcher entry for the diagnostic mode. Absent from release. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name="com.justreps.diagnostic.DiagnosticActivity"
+            android:exported="true"
+            android:label="@string/diag_name"
+            android:taskAffinity="com.justreps.diag"
+            android:theme="@style/Theme.JustReps">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
