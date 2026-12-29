@@ -20,14 +20,14 @@
     <string name="reps">Reps</string>
     <string name="target_reps">Target reps</string>
     <string name="target_off">Off</string>
-    <string name="target_progress">%1$d / %2$d</string>
     <string name="duration">Duration</string>
     <string name="reps_per_set">Reps per set</string>
     <string name="set_n">Set %1$d</string>
-    <string name="next_set_n">Next: set %1$d</string>
-    
+    <string name="next_set_n">Next set %1$d</string>
+    <string name="target_n">Target %1$d</string>
     <string name="total_n">Total %1$d</string>
     <string name="start_moving">Start your set</string>
+    <string name="motion_hint">Start moving</string>
     <string name="tap_hint">Light tap on your thigh</string>
     <string name="tap_sensitivity">Tap sensitivity</string>
     <string name="sensitivity_low">Low</string>
@@ -50,8 +50,29 @@
         <item quantity="one">Target %1$d rep</item>
         <item quantity="other">Target %1$d reps</item>
     </plurals>
-    <plurals name="last_set_reps">
-        <item quantity="one">Last set %1$d rep</item>
-        <item quantity="other">Last set %1$d reps</item>
+    <plurals name="last_reps">
+        <item quantity="one">Last %1$d rep</item>
+        <item quantity="other">Last %1$d reps</item>
+    </plurals>
+    <!-- Accessibility descriptions of the workout screen (real numbers, never zero padded). -->
+    <string name="a11y_mode_motion">Counting by motion</string>
+    <string name="a11y_mode_tap">Counting by taps</string>
+    <plurals name="a11y_reps">
+        <item quantity="one">%1$d rep</item>
+        <item quantity="other">%1$d reps</item>
+    </plurals>
+    <plurals name="a11y_reps_of_target">
+        <item quantity="one">%1$d of %2$d rep</item>
+        <item quantity="other">%1$d of %2$d reps</item>
+    </plurals>
+    <string name="a11y_rest_remaining">Rest, %1$s remaining</string>
+    <string name="a11y_paused_rest">Paused rest, %1$s remaining</string>
+    <plurals name="a11y_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="a11y_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
     </plurals>
 </resources>

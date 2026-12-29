@@ -2,6 +2,7 @@ package com.justreps.ui
 
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.justreps.ui.components.FrameGeometry
 import com.justreps.ui.components.HeroDefaults
 import com.justreps.ui.components.JrGeometry
 import com.justreps.ui.components.padReps
@@ -106,5 +107,39 @@ class JrGeometryTest {
         assertEquals(0.622f, JrType.capHeightEm(FontWeight.Light), eps)
         assertEquals(0.642f, JrType.capHeightEm(FontWeight.Bold), eps)
         assertEquals(0.637f, JrType.capHeightEm(FontWeight.SemiBold), eps)
+    }
+
+    // ---------------------------------------------------------------- workout frame
+
+    private fun inside(size: Float, x: Float, y: Float, margin: Float) =
+        kotlin.math.hypot(x - size / 2f, y - size / 2f) <= size / 2f - margin + eps
+
+    @Test fun `default frame keeps the preferred band and a 30 percent hero`() {
+        val p = FrameGeometry.plan(size = 227f, labelHeight = 13f, bottomHeight = 20f, bottomWidth = 150f, margin = 6f, gap = 4f, bottomLimit = 209f)
+        assertEquals(227f * FrameGeometry.BAND_TOP, p.bandTop, eps)
+        assertEquals(227f * FrameGeometry.BAND_BOTTOM, p.bandBottom, eps)
+        assertEquals(227f * FrameGeometry.HERO, p.glyph, eps)
+        assertEquals(227f * FrameGeometry.BOTTOM_TOP, p.bottomTop, eps)
+        // The hero box corners stay inside the circle with the margin.
+        val left = (227f - p.heroWidth) / 2f
+        assertTrue(inside(227f, left, p.bandCenter - p.glyph / 2f, 6f))
+        assertTrue(inside(227f, left, p.bandCenter + p.glyph / 2f, 6f))
+    }
+
+    @Test fun `a tall bottom slot moves up and squeezes the band, never the other way round`() {
+        val p = FrameGeometry.plan(size = 192f, labelHeight = 13f, bottomHeight = 52f, bottomWidth = 100f, margin = 6f, gap = 4f, bottomLimit = 174f)
+        assertTrue(p.bottomTop + 52f <= 174f + eps)
+        assertTrue(inside(192f, 96f + 50f, p.bottomTop + 52f, 6f))
+        assertEquals(p.bottomTop - 4f, p.bandBottom, eps)
+        assertTrue(p.glyph <= p.bandHeight * FrameGeometry.HERO_OF_BAND + eps)
+    }
+
+    @Test fun `a tall label pushes the band down, and no label keeps the band where it was`() {
+        val tall = FrameGeometry.plan(size = 192f, labelHeight = 40f, bottomHeight = 20f, bottomWidth = 100f, margin = 6f, gap = 4f, bottomLimit = 174f)
+        assertEquals(tall.labelTop + 40f + 4f, tall.bandTop, eps)
+        val none = FrameGeometry.plan(size = 192f, labelHeight = 0f, bottomHeight = 20f, bottomWidth = 100f, margin = 6f, gap = 4f, bottomLimit = 174f)
+        val some = FrameGeometry.plan(size = 192f, labelHeight = 13f, bottomHeight = 20f, bottomWidth = 100f, margin = 6f, gap = 4f, bottomLimit = 174f)
+        assertEquals(some.bandTop, none.bandTop, eps)
+        assertEquals(some.glyph, none.glyph, eps)
     }
 }

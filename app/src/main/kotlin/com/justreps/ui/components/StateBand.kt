@@ -18,8 +18,8 @@ import com.justreps.ui.theme.JrDimens
  *   slanted like the edges, and its midpoint sits at [fill] of the width.
  *
  * The band is drawn in this composable's bounds (normally the whole screen): centered on [centerY]
- * (default: the middle) and [height] tall (default: 40 % of the bounds). Decorative: no semantics,
- * no input. Callers do not draw it in ambient mode.
+ * (default: the middle) and [height] tall (default: [heightFraction] of the bounds, 40 %).
+ * Decorative: no semantics, no input. Callers do not draw it in ambient mode.
  */
 @Composable
 fun StateBand(
@@ -28,9 +28,10 @@ fun StateBand(
     modifier: Modifier = Modifier,
     height: Dp? = null,
     centerY: Dp? = null,
+    heightFraction: Float = DEFAULT_HEIGHT_FRACTION,
 ) {
     Canvas(modifier.clearAndSetSemantics {}) {
-        val h = height?.toPx() ?: (size.height * DEFAULT_HEIGHT_FRACTION)
+        val h = height?.toPx() ?: (size.height * heightFraction)
         val cy = centerY?.toPx() ?: (size.height / 2f)
         val band = JrGeometry.band(size.width, cy - h / 2f, cy + h / 2f, fill, JrDimens.STRIPE_ANGLE_DEGREES)
         if (band.filled == null && fill == null) {

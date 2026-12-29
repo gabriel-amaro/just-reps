@@ -18,9 +18,12 @@ fun Pulse(pulses: Flow<Int>, enabled: Boolean, content: @Composable () -> Unit) 
     LaunchedEffect(pulses, enabled) {
         if (!enabled) return@LaunchedEffect
         pulses.collect {
-            scale.snapTo(1.08f)
+            scale.snapTo(PULSE_SCALE)
             scale.animateTo(1f, tween(durationMillis = 220))
         }
     }
     Box(Modifier.scale(scale.value), contentAlignment = Alignment.Center) { content() }
 }
+
+/** Kept small: the hero is fitted to the circle, and the pop must not push it past the edge. */
+private const val PULSE_SCALE = 1.05f

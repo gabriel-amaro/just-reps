@@ -49,7 +49,7 @@ class WorkoutFlowTest {
         // Back to the main page: the rest countdown is shown.
         compose.onNodeWithTag("plus").performTouchInput { swipeRight() }
         compose.waitUntilAtLeastOneExists(hasTestTag("rest-time"), 5_000)
-        compose.waitUntilAtLeastOneExists(hasText("Last set 2 reps"), 5_000)
+        compose.waitUntilAtLeastOneExists(hasText("LAST 2 REPS", substring = true), 5_000)
 
         // End the workout from the controls page.
         compose.onNodeWithTag("main-page").performTouchInput { swipeLeft() }
