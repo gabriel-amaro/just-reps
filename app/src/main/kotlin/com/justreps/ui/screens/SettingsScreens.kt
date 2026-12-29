@@ -1,5 +1,6 @@
 package com.justreps.ui.screens
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,12 +15,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.ListHeader
@@ -50,7 +54,7 @@ fun AdvancedSettingsScreen(
 ) {
     val listState = rememberTransformingLazyColumnState()
     ScreenScaffold(scrollState = listState) { contentPadding ->
-        TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
+        TransformingLazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.testTag("settings-list")) {
             item { ListHeader { Text(stringResource(R.string.tap_sensitivity)) } }
             listOf(
                 TapSensitivity.LOW to R.string.sensitivity_low,
@@ -120,32 +124,42 @@ fun CalibrationScreen(onSaved: (TapCalibration) -> Unit, onDone: () -> Unit) {
         }
     }
 
+    CalibrationContent(taps = taps, targetTaps = calibrator.targetTaps, saved = saved, onDone = onDone)
+}
+
+/** What the calibration screen shows, without the sensors (also used by the screenshot tests). */
+@Composable
+internal fun CalibrationContent(taps: Int, targetTaps: Int, saved: Boolean, onDone: () -> Unit) {
     ScreenScaffold {
-      androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 30.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                if (saved) stringResource(R.string.calibration_done)
-                else stringResource(R.string.calibration_instructions, calibrator.targetTaps),
-                textAlign = TextAlign.Center,
-                color = if (saved) JrColors.Active else JrColors.Secondary,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            HeroNumber(
-                stringResource(R.string.calibration_progress, taps, calibrator.targetTaps),
-                Modifier.weight(1f).fillMaxWidth(),
-                color = if (saved) JrColors.Active else JrColors.Primary,
-                heightFraction = 0.35f,
-                slanted = false,
-            )
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            // The instruction starts under the clock and is narrow enough to stay inside the circle
+            // there; the hero fills the space down to the Done button.
+            Column(
+                Modifier.fillMaxSize().padding(top = maxHeight * 0.15f, bottom = 60.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    if (saved) stringResource(R.string.calibration_done)
+                    else stringResource(R.string.calibration_instructions, targetTaps),
+                    textAlign = TextAlign.Center,
+                    color = if (saved) JrColors.Active else JrColors.Secondary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.fillMaxWidth(0.66f).testTag("calibration-text"),
+                )
+                HeroNumber(
+                    stringResource(R.string.calibration_progress, taps, targetTaps),
+                    Modifier.weight(1f).fillMaxWidth().testTag("calibration-progress"),
+                    color = if (saved) JrColors.Active else JrColors.Primary,
+                    heightFraction = 0.35f,
+                    slanted = false,
+                )
+            }
+            EdgeButton(
+                onClick = onDone,
+                buttonSize = EdgeButtonSize.Small,
+                modifier = Modifier.align(Alignment.BottomCenter).testTag("calibration-done"),
+                colors = ButtonDefaults.buttonColors(containerColor = JrColors.Active, contentColor = Color.Black),
+            ) { Text(stringResource(R.string.done)) }
         }
-        EdgeButton(
-            onClick = onDone,
-            buttonSize = EdgeButtonSize.Small,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        ) { Text(stringResource(R.string.done)) }
-      }
     }
 }

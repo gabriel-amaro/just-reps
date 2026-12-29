@@ -1,13 +1,17 @@
 package com.justreps.ui.theme
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextGeometricTransform
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -111,6 +115,14 @@ object JrType {
     )
 }
 
+/**
+ * [size] as a font size the system font scale does not change, for text that belongs to a fixed
+ * layout (the Home wordmark, START and card values). Supporting text keeps following the scale.
+ */
+@Composable
+@ReadOnlyComposable
+fun fixedSp(size: Dp): TextUnit = (size.value / LocalDensity.current.fontScale).sp
+
 /** Numbers never jump around as digits change (system font, which honours tnum). */
 fun numberStyle(size: TextUnit, weight: FontWeight = FontWeight.SemiBold) = TextStyle(
     fontSize = size,
@@ -125,7 +137,8 @@ fun JustRepsTheme(content: @Composable () -> Unit) {
         colorScheme = ColorScheme(
             primary = JrColors.Active,
             onPrimary = Color.Black,
-            primaryContainer = Color(0xFF173822),
+            // Selected radio button container: the active green at the static band alpha, over black.
+            primaryContainer = JrColors.Active.copy(alpha = JrColors.BAND_STATIC_ALPHA).compositeOver(JrColors.Background),
             onPrimaryContainer = JrColors.Active,
             secondary = JrColors.Rest,
             onSecondary = Color.Black,
@@ -137,6 +150,13 @@ fun JustRepsTheme(content: @Composable () -> Unit) {
             surfaceContainerLow = Color(0xFF121212),
             surfaceContainerHigh = Color(0xFF262626),
             error = JrColors.Danger,
+            // M3 draws interactive boundaries with `outline`: outlined button borders, unselected
+            // radio rings, unchecked switch thumbs and track borders. The #303030 track token is
+            // only ~1.6:1 on black (1.3:1 on the surface), too faint for a control's edge, so
+            // `outline` uses the secondary text grey (8.7:1 on black). The track token goes to
+            // `outlineVariant` (decorative; used here only by disabled slider parts).
+            outline = JrColors.Secondary,
+            outlineVariant = JrColors.Track,
         ),
         content = content,
     )

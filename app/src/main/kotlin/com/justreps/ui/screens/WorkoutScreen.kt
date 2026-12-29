@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -349,7 +350,7 @@ private fun ControlsPage(state: SessionState, onCommand: (SessionInput) -> Unit,
     val inSet = state.phase == SetPhase.ACTIVE || state.phase == SetPhase.END_CANDIDATE
 
     ScreenScaffold(scrollState = listState) { contentPadding ->
-        TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
+        TransformingLazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.testTag("controls-list")) {
             item { ListHeader { Text(stringResource(R.string.adjust_reps)) } }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -366,9 +367,15 @@ private fun ControlsPage(state: SessionState, onCommand: (SessionInput) -> Unit,
                 }
             }
             item {
+                // Resume looks like the Resume button on the paused main page (grey, black text).
                 FilledTonalButton(
                     onClick = { onCommand(if (paused) SessionInput.Resume else SessionInput.Pause) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("pause-resume"),
+                    colors = if (paused) {
+                        ButtonDefaults.buttonColors(containerColor = JrColors.Paused, contentColor = Color.Black)
+                    } else {
+                        ButtonDefaults.filledTonalButtonColors()
+                    },
                     label = { Text(stringResource(if (paused) R.string.resume else R.string.pause)) },
                 )
             }
@@ -392,7 +399,7 @@ private fun ControlsPage(state: SessionState, onCommand: (SessionInput) -> Unit,
                 Button(
                     onClick = { confirmEnd = true },
                     modifier = Modifier.fillMaxWidth().testTag("end-workout"),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3A1414), contentColor = JrColors.Danger),
+                    colors = ButtonDefaults.buttonColors(containerColor = DangerContainer, contentColor = JrColors.Danger),
                     label = { Text(stringResource(R.string.end_workout)) },
                 )
             }
@@ -412,3 +419,6 @@ private fun ControlsPage(state: SessionState, onCommand: (SessionInput) -> Unit,
         dismissButton = { AlertDialogDefaults.DismissButton(onClick = { confirmEnd = false }) },
     )
 }
+
+/** End workout: the danger colour at the static band alpha, over black. */
+private val DangerContainer = JrColors.Danger.copy(alpha = JrColors.BAND_STATIC_ALPHA).compositeOver(JrColors.Background)

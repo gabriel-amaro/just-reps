@@ -139,13 +139,19 @@ private val CheckIcon: ImageVector by lazy {
     }.build()
 }
 
-/** Pickers put their column label where the time text would be, so the clock is hidden here. */
+/**
+ * Pickers put their column label where the time text would be, so the clock is hidden here.
+ * The picker numerals keep the native type (UI_SPEC allows Teko only if the API allows it cleanly):
+ * [TimePicker] draws every option, selected or not, with one style (`typography.numeralSmall`, or
+ * `numeralMedium` on large screens), so Teko could not be limited to the selected value; and
+ * Teko's much taller ascent and descent do not fit the picker's fixed row height.
+ */
 @Composable
 private fun PickerScaffold(content: @Composable () -> Unit) {
     ScreenScaffold(timeText = {}) { content() }
 }
 
-/** The app's single green accent instead of the Material defaults (which use color roles our theme leaves unset). */
+/** Token colours: selected option white, the other column green, separator secondary grey, confirm green. */
 @Composable
 private fun pickerColors(): TimePickerColors = TimePickerDefaults.timePickerColors(
     selectedPickerContentColor = JrColors.Primary,

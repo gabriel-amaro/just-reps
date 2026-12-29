@@ -6,8 +6,8 @@ Open it, pick the rest time and target reps, pick **Motion** or **Tap**, press *
 - **Motion mode**: counts periodic movements of the arm wearing the watch (curls, presses, rows, raises…), with no exercise selection.
 - **Tap mode**: for exercises where the wrist stays still (leg press, extensions, calf raises…). Give a light tap with the watch hand on your thigh for each rep. You never touch the screen.
 - **Sets and rest**: a set ends when reps stop. Rest is counted **from the last rep**, the watch vibrates when rest is over, and it shows **Ready** until the next set starts.
-- **Rest time**: tap **Rest** on the home screen and set minutes:seconds with the crown/bezel or by swiping, then confirm. 2:00 by default, 0:10 at least (shorter picks, including 0:00, become 0:10). The choice is remembered.
-- **Target reps**: tap **Reps** on the home screen and pick 1–50 or **Off** with the crown/bezel or by swiping, then confirm. 10 by default. When a set reaches the target the watch gives a distinct vibration and ends the set a couple of seconds after the last rep (instead of waiting for the usual pause); extra reps in that window still count. The progress shows as a ring and as "7 / 10" during the set. The choice is remembered.
+- **Rest time**: tap the **Rest** card on the home screen and set minutes:seconds with the crown/bezel or by swiping, then confirm. 2:00 by default, 0:10 at least (shorter picks, including 0:00, become 0:10). The choice is remembered.
+- **Target reps**: tap the **Target** card on the home screen and pick 1–50 or **Off** with the crown/bezel or by swiping, then confirm. 10 by default. When a set reaches the target the watch gives a distinct vibration and ends the set a couple of seconds after the last rep (instead of waiting for the usual pause); extra reps in that window still count. The progress shows as a green band that fills behind the rep count, and as "SET 3 · TARGET 10" during the set. The choice is remembered.
 
 No account, no phone, no internet, no exercise picker, no plans, no social features.
 
@@ -54,7 +54,7 @@ A ready-made development build is at `dist/just-reps-debug.apk`.
 
 ## Fonts
 
-- **Teko** (variable, weight 300–700), by the Teko Project Authors, licensed under the SIL Open Font License 1.1. Bundled as `app/src/main/res/font/teko_variable.ttf` (from [google/fonts `ofl/teko`](https://github.com/google/fonts/tree/main/ofl/teko), file `Teko[wght].ttf`, unmodified); the licence ships with the app at `app/src/main/assets/licenses/teko-OFL.txt`. Used only for display text (hero numbers, state labels, wordmark); everything else uses the system font.
+- **Teko** (variable, weight 300–700), by the Teko Project Authors, licensed under the SIL Open Font License 1.1. Bundled as `app/src/main/res/font/teko_variable.ttf` (from [google/fonts `ofl/teko`](https://github.com/google/fonts/tree/main/ofl/teko), file `Teko[wght].ttf`, unmodified); the licence ships with the app at `app/src/main/assets/licenses/teko-OFL.txt`. Used only for display text (hero numbers, state labels, the wordmark and START, the home screen's card values, summary figures); everything else, including the pickers, uses the system font.
 
 ## Install on the Galaxy Watch 8 (ADB over Wi-Fi)
 

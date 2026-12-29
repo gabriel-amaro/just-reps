@@ -6,6 +6,7 @@ import com.justreps.ui.components.FrameGeometry
 import com.justreps.ui.components.HeroDefaults
 import com.justreps.ui.components.JrGeometry
 import com.justreps.ui.components.padReps
+import com.justreps.ui.screens.PillGeometry
 import com.justreps.ui.theme.JrType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -141,5 +142,26 @@ class JrGeometryTest {
         val some = FrameGeometry.plan(size = 192f, labelHeight = 13f, bottomHeight = 20f, bottomWidth = 100f, margin = 6f, gap = 4f, bottomLimit = 174f)
         assertEquals(some.bandTop, none.bandTop, eps)
         assertEquals(some.glyph, none.glyph, eps)
+    }
+
+    @Test fun `a pill row centered on the screen spans the whole inner circle`() {
+        // Pill 40 tall centered vertically on a 200 screen, margin 0: as wide as the screen.
+        assertEquals(200f, PillGeometry.maxWidth(size = 200f, top = 80f, height = 40f, margin = 0f), eps)
+        // With a margin the row loses the margin on each side.
+        assertEquals(190f, PillGeometry.maxWidth(size = 200f, top = 80f, height = 40f, margin = 5f), eps)
+    }
+
+    @Test fun `pill rows narrow towards the edge and keep their corner arcs inside the circle`() {
+        val size = 227f
+        val top = 30f
+        val height = 52f
+        val w = PillGeometry.maxWidth(size, top, height, margin = 3f)
+        assertTrue(w < PillGeometry.maxWidth(size, top + 30f, height, margin = 3f))
+        // The top-right corner circle's farthest point touches the inner circle (radius - margin).
+        val rr = height / 2f
+        val cx = w / 2f - rr
+        val cy = top + rr - size / 2f
+        assertEquals(size / 2f - 3f, kotlin.math.hypot(cx, cy) + rr, eps)
+        assertEquals(0f, PillGeometry.maxWidth(size, top = -100f, height = height, margin = 3f), eps)
     }
 }

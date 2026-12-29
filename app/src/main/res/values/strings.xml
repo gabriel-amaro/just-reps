@@ -19,6 +19,7 @@
     <string name="sets">Sets</string>
     <string name="reps">Reps</string>
     <string name="target_reps">Target reps</string>
+    <string name="target">Target</string>
     <string name="target_off">Off</string>
     <string name="duration">Duration</string>
     <string name="reps_per_set">Reps per set</string>
@@ -42,7 +43,7 @@
     <string name="calibration_done">Calibration saved</string>
     <string name="notification_channel">Workout</string>
     <string name="notification_title">Workout in progress</string>
-    <string name="no_sensor">This watch has no accelerometer.</string>
+    <string name="no_sensor">No sensor</string>
     <string name="adjust_reps">Correct reps</string>
     <string name="minus_one">−1</string>
     <string name="plus_one">+1</string>

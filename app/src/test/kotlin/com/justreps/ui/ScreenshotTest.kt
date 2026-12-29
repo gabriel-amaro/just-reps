@@ -20,6 +20,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isNotEnabled
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.wear.compose.material3.AppScaffold
 import com.justreps.core.model.CountMode
@@ -28,7 +33,9 @@ import com.justreps.core.session.SessionState
 import com.justreps.core.session.SetPhase
 import com.justreps.core.session.SetRecord
 import com.justreps.data.Settings
+import com.justreps.core.tap.TapCalibration
 import com.justreps.ui.screens.AdvancedSettingsScreen
+import com.justreps.ui.screens.CalibrationContent
 import com.justreps.ui.screens.HomeScreen
 import com.justreps.ui.screens.RepsPickerScreen
 import com.justreps.ui.screens.RestPickerScreen
@@ -60,14 +67,6 @@ class ScreenshotTest {
     private val now get() = SystemClock.elapsedRealtimeNanos()
     private fun sec(s: Double) = (s * NANOS_PER_SECOND).toLong()
 
-    private fun shoot(name: String, content: @Composable () -> Unit) {
-        compose.setContent { JustRepsTheme { AppScaffold { content() } } }
-        compose.waitForIdle()
-        val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
-        val out = File("build/screenshots").apply { mkdirs() }
-        File(out, "$name.png").outputStream().use { roundMask(bmp).compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
-
     /** Greys out everything outside the inscribed circle, like the round display. */
     private fun roundMask(src: Bitmap): Bitmap {
         val out = src.copy(Bitmap.Config.ARGB_8888, true)
@@ -80,46 +79,6 @@ class ScreenshotTest {
     }
 
     private fun base(mode: CountMode = CountMode.MOTION) = SessionState(mode, 90_000, sessionStartNanos = now - sec(1500.0))
-
-    @Test fun home() = shoot("01-home") {
-        HomeScreen(Settings(mode = CountMode.MOTION), canStart = true, {}, {}, {}, {}, {}) // fresh-install defaults
-    }
-
-    @Test fun settings() = shoot("09-settings") {
-        AdvancedSettingsScreen(Settings(), {}, {}, {}, {})
-    }
-
-    @Config(qualifiers = "w192dp-h192dp-round-watch-xhdpi")
-    @Test fun homeSmallWatch() = shoot("11-home-small") {
-        HomeScreen(Settings(restSeconds = 125, targetReps = 12, mode = CountMode.TAP), canStart = true, {}, {}, {}, {}, {})
-    }
-
-    @Test fun restPicker() = shoot("12-rest-picker") {
-        RestPickerScreen(currentSeconds = Settings.DEFAULT_REST_SECONDS, onConfirm = {})
-    }
-
-    @Config(qualifiers = "w192dp-h192dp-round-watch-xhdpi")
-    @Test fun restPickerSmallWatch() = shoot("13-rest-picker-small") {
-        RestPickerScreen(currentSeconds = 95, onConfirm = {})
-    }
-
-    @Test fun repsPicker() = shoot("14-reps-picker") {
-        RepsPickerScreen(currentReps = Settings.DEFAULT_TARGET_REPS, onConfirm = {})
-    }
-
-    @Config(qualifiers = "w192dp-h192dp-round-watch-xhdpi")
-    @Test fun repsPickerSmallWatch() = shoot("15-reps-picker-small") {
-        RepsPickerScreen(currentReps = 1, onConfirm = {})
-    }
-
-    @Test fun repsPickerOff() = shoot("16-reps-picker-off") {
-        RepsPickerScreen(currentReps = Settings.TARGET_OFF, onConfirm = {})
-    }
-
-    @Config(qualifiers = "w192dp-h192dp-round-watch-xhdpi")
-    @Test fun homeTargetOffSmallWatch() = shoot("17-home-target-off-small") {
-        HomeScreen(Settings(targetReps = Settings.TARGET_OFF), canStart = true, {}, {}, {}, {}, {})
-    }
 
     // ------------------------------------------------------------ phase 2: workout screens
 
@@ -321,4 +280,239 @@ class ScreenshotTest {
         compose.onAllNodes(hasContentDescription("0 reps") or hasText("00")).assertCountEquals(0)
         compose.onNodeWithTag("instruction").assertTextEquals("Start moving")
     }
+
+    // ------------------------------------------------------------ phase 3: Home, pickers, settings
+
+    /**
+     * One phase-3 screenshot: [content], then [prepare] (e.g. a scroll) before the capture, then
+     * [check] (layout assertions) with the screen tag and frame name.
+     */
+    private class Screen(
+        val name: String,
+        val prepare: () -> Unit = {},
+        val check: (String) -> Unit = {},
+        val content: @Composable () -> Unit,
+    )
+
+    private fun home(name: String, settings: Settings, canStart: Boolean = true) =
+        Screen(name, check = { checkHome(it, name, canStart) }) { HomeScreen(settings, canStart, {}, {}, {}, {}, {}) }
+
+    private fun homeScreens(): List<Screen> = listOf(
+        home("home-defaults", Settings()),
+        home("home-target-off", Settings(targetReps = Settings.TARGET_OFF)),
+        home("home-tap", Settings(restSeconds = 125, targetReps = 12, mode = CountMode.TAP)),
+        home("home-long-rest", Settings(restSeconds = 3599, targetReps = Settings.TARGET_MAX_REPS)),
+        home("home-no-sensor", Settings(), canStart = false),
+    )
+
+    private val calibrated = TapCalibration(peakThreshold = 1.0, jerkThreshold = 1.0)
+
+    private fun phase3Screens(): List<Screen> = homeScreens() + listOf(
+        Screen("rest-picker") { RestPickerScreen(currentSeconds = Settings.DEFAULT_REST_SECONDS, onConfirm = {}) },
+        Screen("rest-picker-1-35") { RestPickerScreen(currentSeconds = 95, onConfirm = {}) },
+        Screen("reps-picker-10", check = { checkPicker(it, "reps-picker-10") }) { RepsPickerScreen(currentReps = Settings.DEFAULT_TARGET_REPS, onConfirm = {}) },
+        Screen("reps-picker-1", check = { checkPicker(it, "reps-picker-1") }) { RepsPickerScreen(currentReps = 1, onConfirm = {}) },
+        Screen("reps-picker-off", check = { checkPicker(it, "reps-picker-off") }) { RepsPickerScreen(currentReps = Settings.TARGET_OFF, onConfirm = {}) },
+        Screen("settings") { AdvancedSettingsScreen(Settings(), {}, {}, {}, {}) },
+        Screen("settings-end", prepare = { scrollToEnd("settings-list") }) {
+            AdvancedSettingsScreen(Settings(tapCalibration = calibrated, repHaptics = true), {}, {}, {}, {})
+        },
+        Screen("calibration", check = { checkCalibration(it, "calibration") }) { CalibrationContent(taps = 2, targetTaps = 5, saved = false, onDone = {}) },
+        Screen("calibration-done", check = { checkCalibration(it, "calibration-done") }) { CalibrationContent(taps = 5, targetTaps = 5, saved = true, onDone = {}) },
+        Screen("summary", check = { checkDoneExpanded(it, "summary") }) { SummaryScreen(summaryState(12, 10, 10, 8), onDone = {}) },
+        Screen("summary-6-sets", check = { checkDoneExpanded(it, "summary-6-sets") }) { SummaryScreen(summaryState(12, 10, 10, 8, 8, 6), onDone = {}) },
+        Screen("summary-1h", check = { checkDoneExpanded(it, "summary-1h") }) {
+            SummaryScreen(summaryState(12, 10, 10, 8).copy(sessionStartNanos = now - sec(5100.0)), onDone = {})
+        },
+        Screen("summary-long-end", prepare = { scrollToEnd("summary") }, check = { checkDoneExpanded(it, "summary-long-end") }) {
+            SummaryScreen(summaryState(*IntArray(16) { 12 - it % 5 }), onDone = {})
+        },
+        Screen("controls") { Workout(active(7, 10), page = 1) },
+        Screen("controls-end", prepare = { scrollToEnd("controls-list") }) { Workout(active(7, 10), page = 1) },
+        Screen("controls-paused") { Workout(pausedFromSet(), page = 1) },
+    )
+
+    private fun summaryState(vararg reps: Int) = base().copy(completedSets = sets(*reps), endedAtNanos = now)
+
+    private fun scrollToEnd(tag: String) {
+        repeat(4) { compose.onNodeWithTag(tag).performTouchInput { swipeUp() } }
+        compose.waitForIdle()
+    }
+
+    private fun renderPhase3(tag: String, screens: List<Screen>) {
+        val current = mutableStateOf(screens.first())
+        compose.setContent { JustRepsTheme { AppScaffold { key(current.value.name) { current.value.content() } } } }
+        val dir = File("build/screenshots/phase3").apply { mkdirs() }
+        val failures = mutableListOf<String>()
+        val shots = screens.map { s ->
+            current.value = s
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(1_000)
+            s.prepare()
+            compose.mainClock.advanceTimeBy(1_000) // let entry and scroll animations settle
+            compose.waitForIdle()
+            // Every screen is captured even when a check fails, so the failure can be looked at.
+            try { s.check(tag) } catch (e: AssertionError) { failures += e.message.orEmpty() }
+            val bmp = roundMask(compose.onRoot().captureToImage().asAndroidBitmap())
+            File(dir, "$tag-${s.name}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            s.name to bmp
+        }
+        val title = when (tag) {
+            "227" -> "Phase 3: Home, pickers, settings, calibration, summary, controls - 227 dp, font scale 1.0"
+            "192" -> "Phase 3: Home, pickers, settings, calibration, summary, controls - 192 dp, font scale 1.0"
+            else -> "Phase 3: Home at ${tag.replace("-fs", " dp, font scale ")} (wordmark, START and card values sized in dp)"
+        }
+        File(dir, "strip-$tag.png").outputStream().use { ContactSheet.strip(title, shots).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        ContactSheet.stack(
+            listOf("227", "192", "227-fs1.3", "192-fs1.3").map { File(dir, "strip-$it.png") } + listOfNotNull(beforeAfterPhase3(dir)),
+            File(dir.parentFile, "contact-phase3.png"),
+        )
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    private class Box(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+        val height get() = bottom - top
+        val width get() = right - left
+    }
+
+    private fun box(tag: String, touch: Boolean = false): Box? =
+        compose.onAllNodesWithTag(tag).fetchSemanticsNodes().firstOrNull { it.layoutInfo.isPlaced }?.let {
+            val r = if (touch) it.touchBoundsInRoot else it.boundsInRoot
+            Box(r.left, r.top, r.right, r.bottom)
+        }
+
+    /**
+     * True if a rounded rectangle [b] with corner radius [corner] stays [margin] inside the round
+     * screen: the farthest point of each corner arc from the screen center is the corner's circle
+     * center plus its radius.
+     */
+    private fun insideCircle(b: Box, corner: Float, margin: Float): Boolean {
+        val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val r = minOf(root.width, root.height) / 2f
+        val cx = root.center.x
+        val cy = root.center.y
+        val rr = minOf(corner, b.width / 2f, b.height / 2f)
+        return listOf(b.left + rr to b.top + rr, b.right - rr to b.top + rr, b.left + rr to b.bottom - rr, b.right - rr to b.bottom - rr)
+            .all { (x, y) -> hypot(x - cx, y - cy) + rr <= r - margin }
+    }
+
+    /**
+     * Home: every control inside the circle, nothing (touch area included) reaching the START
+     * EdgeButton, cards above the action row, the header clear of the clock, touch targets at least
+     * 48 dp, the wordmark shown at 227 dp and dropped under 210 dp, START findable as "Start".
+     */
+    private fun checkHome(tag: String, name: String, canStart: Boolean) {
+        val d = compose.density.density
+        val where = "$tag $name"
+        val start = box("start") ?: error("$where: no START")
+        val header = box("wordmark")
+        val small = compose.onRoot().fetchSemanticsNode().boundsInRoot.height / d < 210f
+        if (small) assertTrue("$where: wordmark must be dropped under 210 dp", header == null)
+        else if (!tag.contains("fs")) assertTrue("$where: wordmark missing", header != null)
+        val controls = listOf("rest", "reps", "mode", "settings").associateWith { box(it) ?: error("$where: no $it") }
+        val touch = listOf("rest", "reps", "mode", "settings").associateWith { box(it, touch = true)!! }
+        controls.forEach { (t, b) ->
+            assertTrue("$where: $t outside the circle", insideCircle(b, b.height / 2f, 2f * d))
+        }
+        touch.forEach { (t, b) ->
+            assertTrue("$where: $t touch target ${b.width / d} x ${b.height / d} dp", b.width >= 48f * d - 0.5f && b.height >= 48f * d - 0.5f)
+            assertTrue("$where: $t (touch area bottom ${b.bottom / d} dp) reaches START (top ${start.top / d} dp)", b.bottom <= start.top + 0.5f)
+        }
+        if (header != null) {
+            assertTrue("$where: header outside the circle", insideCircle(header, 0f, 4f * d))
+            assertTrue("$where: header top ${header.top / d} dp collides with the clock", header.top >= 22f * d)
+            assertTrue("$where: header overlaps the cards", header.bottom <= controls.getValue("rest").top)
+            assertTrue("$where: header reaches START", header.bottom <= start.top)
+        } else {
+            assertTrue("$where: cards top ${controls.getValue("rest").top / d} dp collides with the clock", controls.getValue("rest").top >= 24f * d)
+        }
+        assertTrue("$where: cards overlap the action row", controls.getValue("rest").bottom <= touch.getValue("mode").top + 0.5f)
+        if (canStart) {
+            compose.onNodeWithText("Start").assertExists()
+            compose.onNodeWithTag("start").assert(isEnabled())
+        } else {
+            compose.onNodeWithTag("start").assert(isNotEnabled()).assert(hasText("No sensor"))
+        }
+    }
+
+    /** Reps picker: the title is inside the circle and above the picker; the selected option is clear of the confirm button. */
+    private fun checkPicker(tag: String, name: String) {
+        val d = compose.density.density
+        val title = compose.onAllNodes(hasText("Target reps")).fetchSemanticsNodes().first().boundsInRoot
+        assertTrue("$tag $name: title outside the circle", insideCircle(Box(title.left, title.top, title.right, title.bottom), 0f, 2f * d))
+        val picker = box("reps-picker")!!
+        assertTrue("$tag $name: title overlaps the picker", title.bottom <= picker.top + 0.5f)
+        // Neighbouring options may fade behind the confirm button (as in the native TimePicker);
+        // the selected one, centered in the picker, must be clear of it.
+        val confirm = box("confirm-reps")!!
+        val selectedBottom = (picker.top + picker.bottom) / 2f + 24f * d
+        assertTrue("$tag $name: the selected option reaches the confirm button", selectedBottom <= confirm.top)
+    }
+
+    /** Calibration: the instruction is inside the circle and clear of the clock, Done is shown. */
+    private fun checkCalibration(tag: String, name: String) {
+        val d = compose.density.density
+        val text = box("calibration-text")!!
+        assertTrue("$tag $name: instruction outside the circle", insideCircle(text, 0f, 2f * d))
+        assertTrue("$tag $name: instruction collides with the clock", text.top >= 22f * d)
+        val done = box("calibration-done")!!
+        assertTrue("$tag $name: Done collapsed (${done.height / d} dp)", done.height >= 50f * d)
+    }
+
+    /** The summary's Done EdgeButton is fully expanded (not a collapsed stub) and labelled. */
+    private fun checkDoneExpanded(tag: String, name: String) {
+        val d = compose.density.density
+        val done = box("summary-done") ?: error("$tag $name: Done not shown")
+        val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        assertTrue("$tag $name: Done is collapsed (${done.height / d} dp tall)", done.height >= 50f * d)
+        assertTrue("$tag $name: Done ${(root.bottom - done.bottom) / d} dp above the bottom edge", done.bottom >= root.bottom - 6f * d)
+        compose.onNodeWithTag("summary-done").assert(hasText("Done"))
+        if (name != "summary-long-end") {
+            val stats = compose.onAllNodesWithTag("summary-stat").fetchSemanticsNodes().map { it.boundsInRoot }
+            assertTrue("$tag $name: expected 3 figures", stats.size == 3)
+            stats.forEach { r ->
+                assertTrue("$tag $name: figure $r outside the circle", insideCircle(Box(r.left, r.top, r.right, r.bottom), 0f, 2f * d))
+                assertTrue("$tag $name: figure $r collides with the clock", r.top >= 22f * d)
+            }
+        }
+    }
+
+    /** Before (old UI) / after (phase 3) pairs when JR_BEFORE_DIR points at the old screenshots. */
+    private fun beforeAfterPhase3(dir: File): File? {
+        val before = System.getenv("JR_BEFORE_DIR")?.let(::File)?.takeIf { it.isDirectory } ?: return null
+        val pairs = listOf(
+            "01-home" to "227-home-defaults",
+            "11-home-small" to "192-home-tap",
+            "17-home-target-off-small" to "192-home-target-off",
+            "12-rest-picker" to "227-rest-picker",
+            "13-rest-picker-small" to "192-rest-picker-1-35",
+            "14-reps-picker" to "227-reps-picker-10",
+            "15-reps-picker-small" to "192-reps-picker-1",
+            "16-reps-picker-off" to "227-reps-picker-off",
+            "09-settings" to "227-settings",
+            "08-summary" to "227-summary",
+        ).mapNotNull { (b, a) ->
+            val bf = File(before, "$b.png")
+            val af = File(dir, "$a.png")
+            if (bf.exists() && af.exists()) Triple(b, a, bf to af) else null
+        }
+        if (pairs.isEmpty()) return null
+        val shots = pairs.flatMap { (b, a, files) ->
+            listOf("before $b" to BitmapFactory.decodeFile(files.first.path), "after $a" to BitmapFactory.decodeFile(files.second.path))
+        }
+        val out = File(dir, "strip-before-after.png")
+        out.outputStream().use { ContactSheet.strip("Before (old UI) / after (phase 3), in pairs", shots, perRow = 6).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return out
+    }
+
+    @Test fun phase3at227() = renderPhase3("227", phase3Screens())
+
+    @Config(qualifiers = "w192dp-h192dp-round-watch-xhdpi")
+    @Test fun phase3at192() = renderPhase3("192", phase3Screens())
+
+    @Config(fontScale = 1.3f)
+    @Test fun phase3HomeFontScale227() = renderPhase3("227-fs1.3", homeScreens())
+
+    @Config(qualifiers = "w192dp-h192dp-round-watch-xhdpi", fontScale = 1.3f)
+    @Test fun phase3HomeFontScale192() = renderPhase3("192-fs1.3", homeScreens())
 }
