@@ -21,3 +21,10 @@ captures/
 # Diagnostic recordings pulled from the watch
 recordings/
 *.recording.csv
+
+# Release signing (upload key) - never commit
+keystore.properties
+*.jks
+
+# Claude Code local data (agent worktrees)
+.claude/

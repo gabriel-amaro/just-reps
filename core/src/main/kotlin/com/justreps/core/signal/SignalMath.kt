@@ -115,6 +115,36 @@ object SignalMath {
     data class Periodicity(val score: Double, val lagSamples: Int)
 
     /**
+     * Normalised autocorrelation of [x] at one [lag]: Σ x[i]·x[i+lag] / √(Σ x[i]² · Σ x[i+lag]²) over the
+     * overlapping part. 1 = the signal repeats after [lag] samples, −1 = it is inverted after [lag].
+     */
+    fun autocorrelation(x: DoubleArray, lag: Int): Double {
+        val n = x.size
+        if (lag <= 0 || lag >= n) return 0.0
+        var num = 0.0; var ea = 0.0; var eb = 0.0
+        for (i in 0 until n - lag) {
+            val a = x[i]; val b = x[i + lag]
+            num += a * b; ea += a * a; eb += b * b
+        }
+        val den = sqrt(ea * eb)
+        return if (den > 1e-12) num / den else 0.0
+    }
+
+    /** Pearson correlation of two equally long series (0 when either is flat). */
+    fun correlation(a: DoubleArray, b: DoubleArray): Double {
+        val n = minOf(a.size, b.size)
+        if (n < 3) return 0.0
+        val ma = mean(a, 0, n); val mb = mean(b, 0, n)
+        var num = 0.0; var ea = 0.0; var eb = 0.0
+        for (i in 0 until n) {
+            val da = a[i] - ma; val db = b[i] - mb
+            num += da * db; ea += da * da; eb += db * db
+        }
+        val den = sqrt(ea * eb)
+        return if (den > 1e-12) num / den else 0.0
+    }
+
+    /**
      * Normalised autocorrelation peak within [minLag, maxLag]. Prefers the shortest lag whose score is
      * within 85 % of the best, so the fundamental period wins over its multiples.
      */
@@ -123,16 +153,7 @@ object SignalMath {
         val hi = minOf(maxLag, n - 2)
         if (hi <= minLag || minLag < 1) return Periodicity(0.0, 0)
         val r = DoubleArray(hi + 2)
-        for (lag in (minLag - 1)..(hi + 1)) {
-            if (lag <= 0 || lag >= n) continue
-            var num = 0.0; var ea = 0.0; var eb = 0.0
-            for (i in 0 until n - lag) {
-                val a = x[i]; val b = x[i + lag]
-                num += a * b; ea += a * a; eb += b * b
-            }
-            val den = sqrt(ea * eb)
-            r[lag] = if (den > 1e-12) num / den else 0.0
-        }
+        for (lag in (minLag - 1)..(hi + 1)) r[lag] = autocorrelation(x, lag)
         // Only true local maxima count; the boundary lags are excluded.
         var best = 0.0
         for (lag in minLag..hi) {

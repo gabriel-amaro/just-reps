@@ -110,4 +110,5 @@ class WorkoutEngine(
 
     fun endCandidateAfterNanos(): Long = machine.endCandidateAfterNanos(state)
     fun endTimeoutNanos(): Long = machine.endTimeoutNanos(state)
+    fun targetGraceNanos(): Long = machine.targetGraceNanos(state)
 }

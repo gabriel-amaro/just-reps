@@ -44,6 +44,13 @@ data class SessionState(
     val pausedAtNanos: Long? = null,
     val savedRest: SavedRest? = null,
     val endedAtNanos: Long? = null,
+    /** Reps per set the user aims for; null = no target (sets end on inactivity only). */
+    val targetReps: Int? = null,
+    /**
+     * When the running set reached [targetReps] (shifted forward by pauses); null while below it.
+     * Set once per set, so the target haptic is not repeated as the set keeps counting.
+     */
+    val targetReachedNanos: Long? = null,
 ) {
     val currentReps: Int get() = (currentRepTimes.size + currentAdjust).coerceAtLeast(0)
     val totalReps: Int get() = completedSets.sumOf { it.reps } + if (inSet) currentReps else 0
@@ -52,6 +59,8 @@ data class SessionState(
     val isEnded: Boolean get() = endedAtNanos != null
     /** The phase that matters for behaviour: while paused, the phase we paused from. */
     val effectivePhase: SetPhase get() = if (phase == SetPhase.PAUSED) pausedFrom ?: SetPhase.READY else phase
+    /** The target in effect: null when off (or not a positive number). */
+    val activeTarget: Int? get() = targetReps?.takeIf { it > 0 }
 }
 
 /** Inputs to the state machine. */
@@ -77,6 +86,8 @@ sealed interface SessionEffect {
     data class SetEnded(val record: SetRecord) : SessionEffect
     data class SetDiscarded(val number: Int) : SessionEffect
     data object RestComplete : SessionEffect
+    /** The running set just reached the target reps (once per set). The set now ends after a short grace. */
+    data class TargetReached(val number: Int, val reps: Int) : SessionEffect
     data class PhaseChanged(val from: SetPhase, val to: SetPhase) : SessionEffect
     data object WorkoutEnded : SessionEffect
 }

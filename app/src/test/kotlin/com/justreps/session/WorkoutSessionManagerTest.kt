@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -36,8 +37,9 @@ import kotlin.math.sin
 class WorkoutSessionManagerTest {
 
     private class FakeHaptics : Haptics {
-        var reps = 0; var setEnds = 0; var restCompletes = 0
+        var reps = 0; var setEnds = 0; var restCompletes = 0; var targets = 0
         override fun rep(): Long { reps++; return 30 }
+        override fun targetReached(): Long { targets++; return 330 }
         override fun setEnded(): Long { setEnds++; return 230 }
         override fun restComplete(): Long { restCompletes++; return 1500 }
     }
@@ -186,6 +188,55 @@ class WorkoutSessionManagerTest {
         runCurrent()
         assertEquals(SetPhase.REST, m.state.value!!.phase)
         assertEquals(3, m.state.value!!.setNumber)
+        m.command(SessionInput.EndWorkout)
+        runCurrent()
+    }
+
+    @Test fun targetCuesOnceAndEndsTheSetEarly() = runTest {
+        val taps = (0 until 6).map { 2.0 + it * 1.5 } // 2.0 … 9.5 s
+        val source = TapSource(this, taps, untilS = 60.0)
+        val haptics = FakeHaptics()
+        val m = manager(source, haptics, MemoryStore())
+        try {
+            m.start(tapConfig.copy(targetReps = 5))
+            runCurrent()
+            assertEquals(5, m.state.value!!.targetReps)
+            advanceTimeBy(8_300) // 5th tap at 8.0 s
+            assertEquals(5, m.state.value!!.currentReps)
+            assertEquals(SetPhase.END_CANDIDATE, m.state.value!!.phase)
+            assertEquals(1, haptics.targets)
+            assertEquals(4, haptics.reps) // the 5th rep got the target pattern instead of the tick
+            advanceTimeBy(1_500) // 6th tap at 9.5 s, inside the grace: same set, no new cue
+            assertEquals(6, m.state.value!!.currentReps)
+            assertEquals(1, m.state.value!!.setNumber)
+            assertEquals(1, haptics.targets)
+            assertEquals(5, haptics.reps)
+            advanceTimeBy(2_700) // grace = max(2 s, 1.5 × 1.5 s) = 2.25 s after the last tap
+            val resting = m.state.value!!
+            assertEquals(SetPhase.REST, resting.phase)
+            assertEquals(listOf(6), resting.completedSets.map { it.reps })
+            assertEquals(1, haptics.setEnds)
+            assertEquals(9.5 + 30.0, resting.restEndNanos!! / 1e9, 0.1)
+            m.command(SessionInput.EndWorkout)
+            runCurrent()
+        } finally { m.close() }
+    }
+
+    @Test fun snapshotsSavedBeforeTargetsExistedStillRestore() = runTest {
+        advanceTimeBy(100_000)
+        // A snapshot written by the previous version: no targetReps / targetReachedNanos fields.
+        val oldJson = """{"state":{"mode":"TAP","restDurationMs":60000,"sessionStartNanos":10000000000,""" +
+            """"phase":"REST","setNumber":3,"restStartNanos":90000000000,"restEndNanos":150000000000},""" +
+            """"tapSensitivity":"HIGH","repHaptics":true,"savedAtNanos":95000000000}"""
+        val decoded = Json { ignoreUnknownKeys = true }.decodeFromString(SessionSnapshot.serializer(), oldJson)
+        assertNull(decoded.state.targetReps)
+        val store = MemoryStore().apply { snapshot = decoded }
+        val m = manager(TapSource(this, emptyList(), 0.0), FakeHaptics(), store)
+        assertTrue(m.restore())
+        runCurrent()
+        assertEquals(SetPhase.REST, m.state.value!!.phase)
+        assertEquals(3, m.state.value!!.setNumber)
+        assertNull(m.state.value!!.targetReps)
         m.command(SessionInput.EndWorkout)
         runCurrent()
     }

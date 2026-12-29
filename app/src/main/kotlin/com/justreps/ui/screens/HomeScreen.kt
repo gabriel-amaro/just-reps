@@ -32,12 +32,16 @@ import com.justreps.data.Settings
 import com.justreps.ui.theme.JrColors
 import com.justreps.ui.theme.numberStyle
 
-/** Only what is needed to start: rest, mode, Start. Settings is a small button; everything fits on one screen. */
+/**
+ * Only what is needed to start: rest, target reps, mode, Start. Mode and Settings are compact
+ * buttons; everything fits on one screen.
+ */
 @Composable
 fun HomeScreen(
     settings: Settings,
     canStart: Boolean,
     onRest: () -> Unit,
+    onReps: () -> Unit,
     onToggleMode: () -> Unit,
     onStart: () -> Unit,
     onSettings: () -> Unit,
@@ -49,11 +53,11 @@ fun HomeScreen(
             val h = maxHeight
             val small = h < 210.dp // e.g. 192 dp screens: drop the title to leave room for Start
             Column(
-                Modifier.fillMaxWidth().padding(top = h * if (small) 0.16f else 0.13f),
+                Modifier.fillMaxWidth().padding(top = h * if (small) 0.15f else 0.12f),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(if (small) 4.dp else 6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                if (!small) {
+                if (!small && canStart) {
                     Text(
                         stringResource(R.string.app_name),
                         style = MaterialTheme.typography.titleMedium,
@@ -69,32 +73,60 @@ fun HomeScreen(
                         textAlign = TextAlign.Center,
                     )
                 }
+                val numberLabel = numberStyle(MaterialTheme.typography.titleMedium.fontSize)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     FilledTonalButton(
                         onClick = onRest,
-                        modifier = Modifier.weight(1f),
-                        label = { Text(RestTimer.format(settings.restSeconds * 1000L), style = numberStyle(MaterialTheme.typography.titleMedium.fontSize), maxLines = 1) },
+                        modifier = Modifier.weight(1f).testTag("rest"),
+                        label = { Text(RestTimer.format(settings.restSeconds * 1000L), style = numberLabel, maxLines = 1) },
                         secondaryLabel = { Text(stringResource(R.string.rest), maxLines = 1) },
                     )
+                    val target = Settings.clampTarget(settings.targetReps)
                     FilledTonalButton(
+                        onClick = onReps,
+                        modifier = Modifier.weight(1f).testTag("reps"),
+                        label = {
+                            if (target == Settings.TARGET_OFF) {
+                                Text(stringResource(R.string.target_off), style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                            } else {
+                                Text(target.toString(), style = numberLabel, maxLines = 1)
+                            }
+                        },
+                        secondaryLabel = { Text(stringResource(R.string.reps), maxLines = 1) },
+                    )
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = if (small) 0.dp else 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    CompactButton(
                         onClick = onToggleMode,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).testTag("mode"),
                         label = {
                             Text(
                                 stringResource(if (settings.mode == CountMode.MOTION) R.string.mode_motion else R.string.mode_tap),
-                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center,
                                 maxLines = 1,
                             )
                         },
-                        secondaryLabel = { Text(stringResource(R.string.mode), maxLines = 1) },
+                        colors = ButtonDefaults.filledTonalButtonColors(),
+                    )
+                    CompactButton(
+                        onClick = onSettings,
+                        modifier = Modifier.weight(1f),
+                        label = {
+                            Text(
+                                stringResource(R.string.settings),
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                            )
+                        },
+                        colors = ButtonDefaults.outlinedButtonColors(),
+                        border = ButtonDefaults.outlinedButtonBorder(enabled = true),
                     )
                 }
-                CompactButton(
-                    onClick = onSettings,
-                    label = { Text(stringResource(R.string.settings)) },
-                    colors = ButtonDefaults.outlinedButtonColors(),
-                    border = ButtonDefaults.outlinedButtonBorder(enabled = true),
-                )
             }
             EdgeButton(
                 onClick = onStart,

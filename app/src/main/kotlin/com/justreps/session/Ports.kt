@@ -40,6 +40,8 @@ interface Haptics {
     fun rep(): Long
     fun setEnded(): Long
     fun restComplete(): Long
+    /** The set reached its target reps. Replaces the rep tick for that rep. */
+    fun targetReached(): Long
 }
 
 /** Optional raw-data recorder (debug builds only). */
@@ -49,6 +51,7 @@ interface SessionRecorder {
     fun close(finalState: SessionState?)
 }
 
+/** The target reps live in [SessionState.targetReps] (default null), so snapshots saved before targets existed still restore. */
 @Serializable
 data class SessionSnapshot(
     val state: SessionState,
@@ -71,4 +74,6 @@ data class StartConfig(
     val tapSensitivity: TapSensitivity,
     val tapCalibration: TapCalibration?,
     val repHaptics: Boolean,
+    /** Target reps per set; null = no target. */
+    val targetReps: Int? = null,
 )

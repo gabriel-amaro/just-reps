@@ -147,26 +147,50 @@ private fun ReadyToStart(state: SessionState) {
 @Composable
 private fun ActiveSet(state: SessionState, ambient: Boolean, repPulses: Flow<Int>) {
     val accent = if (ambient) JrColors.Primary else JrColors.Active
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize().padding(vertical = 26.dp)) {
-        ModeLabel(state.mode, accent)
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Pulse(repPulses, enabled = !ambient) {
-                HeroNumber(
-                    state.currentReps.toString(),
-                    accent,
-                    Modifier.fillMaxSize().testTag("rep-count"),
-                    heightFraction = 0.92f,
-                    weight = if (ambient) FontWeight.Light else FontWeight.SemiBold,
-                )
-            }
+    val target = state.activeTarget
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (target != null && !ambient) {
+            // Progress towards the target around the edge, so the rep number keeps its full size.
+            CircularProgressIndicator(
+                progress = { targetProgress(state.currentReps, target) },
+                modifier = Modifier.fillMaxSize().padding(3.dp).testTag("target-progress"),
+                colors = ProgressIndicatorDefaults.colors(indicatorColor = JrColors.Active, trackColor = JrColors.Track),
+                strokeWidth = 8.dp,
+            )
         }
-        Text(
-            "${stringResource(R.string.set_n, state.setNumber).uppercase()}  ·  ${stringResource(R.string.total_n, state.totalReps)}",
-            color = JrColors.Secondary,
-            style = MaterialTheme.typography.labelMedium,
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize().padding(vertical = 26.dp)) {
+            ModeLabel(state.mode, accent)
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Pulse(repPulses, enabled = !ambient) {
+                    HeroNumber(
+                        state.currentReps.toString(),
+                        accent,
+                        Modifier.fillMaxSize().testTag("rep-count"),
+                        heightFraction = 0.92f,
+                        weight = if (ambient) FontWeight.Light else FontWeight.SemiBold,
+                    )
+                }
+            }
+            val setLabel = stringResource(R.string.set_n, state.setNumber).uppercase()
+            val detail = if (target != null) {
+                stringResource(R.string.target_progress, state.currentReps, target)
+            } else {
+                stringResource(R.string.total_n, state.totalReps)
+            }
+            Text(
+                "$setLabel  ·  $detail",
+                color = JrColors.Secondary,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                modifier = Modifier.testTag("set-detail"),
+            )
+        }
     }
 }
+
+/** Share of the target done, full once reached (counting past it keeps the ring full). */
+internal fun targetProgress(reps: Int, target: Int): Float =
+    if (target <= 0) 0f else (reps.toFloat() / target).coerceIn(0f, 1f)
 
 @Composable
 private fun rememberNow(ambient: Boolean): Long {

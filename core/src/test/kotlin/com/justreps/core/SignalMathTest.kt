@@ -22,6 +22,20 @@ class SignalMathTest {
         assertTrue(p.score > 0.9)
     }
 
+    @Test fun autocorrelationIsInvertedAfterHalfAPeriod() {
+        val x = DoubleArray(400) { sin(2 * PI * it / 40.0) }
+        assertEquals(-1.0, SignalMath.autocorrelation(x, 20), 0.02)
+        assertEquals(1.0, SignalMath.autocorrelation(x, 40), 0.02)
+        assertEquals(0.0, SignalMath.autocorrelation(x, 0), 1e-12)
+    }
+
+    @Test fun correlationSign() {
+        val a = DoubleArray(100) { sin(it / 7.0) }
+        val b = DoubleArray(100) { -3 * a[it] + 1 }
+        assertEquals(-1.0, SignalMath.correlation(a, b), 1e-9)
+        assertEquals(1.0, SignalMath.correlation(a, a), 1e-9)
+    }
+
     @Test fun periodicityIsLowForNoise() {
         val r = kotlin.random.Random(3)
         val x = DoubleArray(300) { r.nextDouble(-1.0, 1.0) }

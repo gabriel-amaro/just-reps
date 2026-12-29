@@ -1,11 +1,13 @@
 # Just Reps
 
 A Wear OS app that counts reps, detects sets and runs the rest timer on its own.
-Open it, pick the rest time, pick **Motion** or **Tap**, press **Start**, and forget the watch until it vibrates.
+Open it, pick the rest time and target reps, pick **Motion** or **Tap**, press **Start**, and forget the watch until it vibrates.
 
 - **Motion mode**: counts periodic movements of the arm wearing the watch (curls, presses, rows, raises…), with no exercise selection.
 - **Tap mode**: for exercises where the wrist stays still (leg press, extensions, calf raises…). Give a light tap with the watch hand on your thigh for each rep. You never touch the screen.
 - **Sets and rest**: a set ends when reps stop. Rest is counted **from the last rep**, the watch vibrates when rest is over, and it shows **Ready** until the next set starts.
+- **Rest time**: tap **Rest** on the home screen and set minutes:seconds with the crown/bezel or by swiping, then confirm. 2:00 by default, 0:10 at least (shorter picks, including 0:00, become 0:10). The choice is remembered.
+- **Target reps**: tap **Reps** on the home screen and pick 1–50 or **Off** with the crown/bezel or by swiping, then confirm. 10 by default. When a set reaches the target the watch gives a distinct vibration and ends the set a couple of seconds after the last rep (instead of waiting for the usual pause); extra reps in that window still count. The progress shows as a ring and as "7 / 10" during the set. The choice is remembered.
 
 No account, no phone, no internet, no exercise picker, no plans, no social features.
 
@@ -50,6 +52,8 @@ A ready-made development build is at `dist/just-reps-debug.apk`.
 `ScreenshotTest` (part of `:app:testDebugUnitTest`) renders every main screen on the JVM with Robolectric at round 227 dp and 192 dp sizes and writes PNGs to `app/build/screenshots/`. Use it to check the layout without a watch or emulator.
 
 ## Install on the Galaxy Watch 8 (ADB over Wi-Fi)
+
+To install through the Play Store instead, see [docs/PLAY_STORE.md](docs/PLAY_STORE.md).
 
 1. **Developer options on the watch**: Settings → About watch → Software information → tap **Software version** 5 times.
 2. Settings → Developer options → turn on **ADB debugging** and **Wireless debugging**. Watch and PC must be on the same Wi-Fi network.
@@ -131,3 +135,4 @@ Use it to tune parameters against a library of real recordings.
 - [docs/ALGORITHMS.md](docs/ALGORITHMS.md): how Motion, Tap and set detection work, with every tunable parameter.
 - [docs/TEST_PROTOCOL.md](docs/TEST_PROTOCOL.md): physical validation protocol for the Galaxy Watch 8 (Phase 7).
 - [docs/LIMITATIONS.md](docs/LIMITATIONS.md): known technical limitations.
+- [docs/PLAY_STORE.md](docs/PLAY_STORE.md): installing through Google Play internal testing (no ADB).

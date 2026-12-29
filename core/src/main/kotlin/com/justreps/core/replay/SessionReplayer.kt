@@ -42,9 +42,11 @@ object SessionReplayer {
         tapSensitivity: TapSensitivity = TapSensitivity.MEDIUM,
         tapCalibration: TapCalibration? = null,
         trailingSilenceSeconds: Long = 15,
+        targetReps: Int? = null,
     ): ReplayResult {
         val start = samples.firstOrNull()?.tNanos ?: 0L
-        val engine = WorkoutEngine(params, SessionState(mode, restMs, start), tapSensitivity, tapCalibration)
+        val initial = SessionState(mode, restMs, start, targetReps = targetReps)
+        val engine = WorkoutEngine(params, initial, tapSensitivity, tapCalibration)
         val log = ArrayList<EngineLogEntry>()
         engine.log = { log += it }
         val reps = ArrayList<Long>()

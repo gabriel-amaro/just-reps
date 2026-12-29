@@ -9,8 +9,9 @@ import android.os.VibratorManager
 import com.justreps.session.Haptics
 
 /**
- * Three distinct patterns: a discreet tick per rep, a double pulse when a set ends, and a long,
- * strong pattern when rest is over (the one moment the user must notice).
+ * Four distinct patterns: a discreet tick per rep, a quick rising triple when the set reaches its
+ * target, a double pulse when a set ends, and a long, strong pattern when rest is over (the one
+ * moment the user must notice).
  */
 class HapticFeedbackManager(context: Context) : Haptics {
     private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -26,6 +27,12 @@ class HapticFeedbackManager(context: Context) : Haptics {
         val ms = 30L
         play(VibrationEffect.createOneShot(ms, if (amplitude) 150 else VibrationEffect.DEFAULT_AMPLITUDE), alarm = false)
         return ms
+    }
+
+    override fun targetReached(): Long {
+        val timings = longArrayOf(0, 45, 60, 45, 60, 110)
+        play(waveform(timings, intArrayOf(0, 140, 0, 200, 0, 255)), alarm = true)
+        return timings.sum()
     }
 
     override fun setEnded(): Long {

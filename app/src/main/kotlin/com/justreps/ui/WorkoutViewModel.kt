@@ -37,7 +37,7 @@ class WorkoutViewModel(app: Application) : AndroidViewModel(app) {
 
     fun start() {
         val s = settings.value ?: Settings()
-        manager.start(StartConfig(s.mode, s.restSeconds * 1000L, s.tapSensitivity, s.tapCalibration, s.repHaptics))
+        manager.start(StartConfig(s.mode, s.restSeconds * 1000L, s.tapSensitivity, s.tapCalibration, s.repHaptics, s.targetOrNull))
         WorkoutService.start(getApplication())
     }
 
@@ -53,6 +53,8 @@ class WorkoutViewModel(app: Application) : AndroidViewModel(app) {
     fun dismissSummary() = manager.dismissSummary()
 
     fun setRest(seconds: Int) = viewModelScope.launch { graph.settings.setRestSeconds(seconds) }
+
+    fun setTargetReps(reps: Int) = viewModelScope.launch { graph.settings.setTargetReps(reps) }
 
     fun toggleMode() = viewModelScope.launch {
         val m = settings.value?.mode ?: CountMode.MOTION

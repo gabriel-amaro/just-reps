@@ -75,7 +75,7 @@ class WorkoutSessionManager(
         scope.launch {
             if (engine?.state?.isEnded == false) return@launch
             val now = clock.nowNanos()
-            val initial = SessionState(config.mode, config.restMs, sessionStartNanos = now)
+            val initial = SessionState(config.mode, config.restMs, sessionStartNanos = now, targetReps = config.targetReps)
             tapSensitivity = config.tapSensitivity
             tapCalibration = config.tapCalibration
             repHaptics = config.repHaptics
@@ -202,12 +202,15 @@ class WorkoutSessionManager(
         if (effects.isEmpty()) return
         val e = engine ?: return
         var changed = false
+        // The rep that reaches the target gets the target pattern instead of the rep tick.
+        val targetHit = effects.any { it is SessionEffect.TargetReached }
         for (effect in effects) {
             when (effect) {
                 is SessionEffect.RepsCounted -> if (effect.added > 0) {
                     _repPulses.tryEmit(effect.total)
-                    if (repHaptics) vibrated(haptics.rep())
+                    if (repHaptics && !targetHit) vibrated(haptics.rep())
                 }
+                is SessionEffect.TargetReached -> { vibrated(haptics.targetReached()); changed = true }
                 is SessionEffect.SetEnded -> { vibrated(haptics.setEnded()); changed = true }
                 SessionEffect.RestComplete -> { vibrated(haptics.restComplete()); changed = true }
                 is SessionEffect.PhaseChanged, is SessionEffect.SetStarted, is SessionEffect.SetDiscarded -> changed = true

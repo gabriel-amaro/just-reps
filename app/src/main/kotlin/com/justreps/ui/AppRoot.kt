@@ -19,8 +19,8 @@ import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.justreps.data.Settings
 import com.justreps.ui.screens.AdvancedSettingsScreen
 import com.justreps.ui.screens.CalibrationScreen
-import com.justreps.ui.screens.CustomRestScreen
 import com.justreps.ui.screens.HomeScreen
+import com.justreps.ui.screens.RepsPickerScreen
 import com.justreps.ui.screens.RestPickerScreen
 import com.justreps.ui.screens.SummaryScreen
 import com.justreps.ui.screens.WorkoutScreen
@@ -28,7 +28,7 @@ import com.justreps.ui.screens.WorkoutScreen
 private object Routes {
     const val HOME = "home"
     const val REST = "rest"
-    const val CUSTOM_REST = "rest/custom"
+    const val REPS = "reps"
     const val SETTINGS = "settings"
     const val CALIBRATE = "settings/calibrate"
 }
@@ -82,6 +82,7 @@ private fun SetupNavigation(vm: WorkoutViewModel, settings: Settings) {
                 settings = settings,
                 canStart = vm.hasAccelerometer,
                 onRest = { nav.navigate(Routes.REST) },
+                onReps = { nav.navigate(Routes.REPS) },
                 onToggleMode = { vm.toggleMode() },
                 onStart = startWorkout,
                 onSettings = { nav.navigate(Routes.SETTINGS) },
@@ -89,15 +90,14 @@ private fun SetupNavigation(vm: WorkoutViewModel, settings: Settings) {
         }
         composable(Routes.REST) {
             RestPickerScreen(
-                current = settings.restSeconds,
-                onPick = { vm.setRest(it); nav.popBackStack() },
-                onCustom = { nav.navigate(Routes.CUSTOM_REST) },
+                currentSeconds = settings.restSeconds,
+                onConfirm = { vm.setRest(it); nav.popBackStack() },
             )
         }
-        composable(Routes.CUSTOM_REST) {
-            CustomRestScreen(
-                initial = settings.restSeconds,
-                onSave = { vm.setRest(it); nav.popBackStack(Routes.HOME, inclusive = false) },
+        composable(Routes.REPS) {
+            RepsPickerScreen(
+                currentReps = settings.targetReps,
+                onConfirm = { vm.setTargetReps(it); nav.popBackStack() },
             )
         }
         composable(Routes.SETTINGS) {

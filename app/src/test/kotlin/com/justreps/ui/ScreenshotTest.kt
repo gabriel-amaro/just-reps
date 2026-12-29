@@ -21,6 +21,8 @@ import com.justreps.core.session.SetRecord
 import com.justreps.data.Settings
 import com.justreps.ui.screens.AdvancedSettingsScreen
 import com.justreps.ui.screens.HomeScreen
+import com.justreps.ui.screens.RepsPickerScreen
+import com.justreps.ui.screens.RestPickerScreen
 import com.justreps.ui.screens.SummaryScreen
 import com.justreps.ui.screens.WorkoutScreen
 import com.justreps.ui.theme.JustRepsTheme
@@ -70,7 +72,7 @@ class ScreenshotTest {
     private fun base(mode: CountMode = CountMode.MOTION) = SessionState(mode, 90_000, sessionStartNanos = now - sec(1500.0))
 
     @Test fun home() = shoot("01-home") {
-        HomeScreen(Settings(restSeconds = 90, mode = CountMode.MOTION), canStart = true, {}, {}, {}, {})
+        HomeScreen(Settings(mode = CountMode.MOTION), canStart = true, {}, {}, {}, {}, {}) // fresh-install defaults
     }
 
     @Test fun ready() = shoot("02-ready") {
@@ -135,6 +137,52 @@ class ScreenshotTest {
 
     @Config(qualifiers = "w192dp-h192dp-round-watch-xhdpi")
     @Test fun homeSmallWatch() = shoot("11-home-small") {
-        HomeScreen(Settings(restSeconds = 125, mode = CountMode.TAP), canStart = true, {}, {}, {}, {})
+        HomeScreen(Settings(restSeconds = 125, targetReps = 12, mode = CountMode.TAP), canStart = true, {}, {}, {}, {}, {})
+    }
+
+    @Test fun restPicker() = shoot("12-rest-picker") {
+        RestPickerScreen(currentSeconds = Settings.DEFAULT_REST_SECONDS, onConfirm = {})
+    }
+
+    @Config(qualifiers = "w192dp-h192dp-round-watch-xhdpi")
+    @Test fun restPickerSmallWatch() = shoot("13-rest-picker-small") {
+        RestPickerScreen(currentSeconds = 95, onConfirm = {})
+    }
+
+    @Test fun repsPicker() = shoot("14-reps-picker") {
+        RepsPickerScreen(currentReps = Settings.DEFAULT_TARGET_REPS, onConfirm = {})
+    }
+
+    @Config(qualifiers = "w192dp-h192dp-round-watch-xhdpi")
+    @Test fun repsPickerSmallWatch() = shoot("15-reps-picker-small") {
+        RepsPickerScreen(currentReps = 1, onConfirm = {})
+    }
+
+    @Test fun repsPickerOff() = shoot("16-reps-picker-off") {
+        RepsPickerScreen(currentReps = Settings.TARGET_OFF, onConfirm = {})
+    }
+
+    @Config(qualifiers = "w192dp-h192dp-round-watch-xhdpi")
+    @Test fun homeTargetOffSmallWatch() = shoot("17-home-target-off-small") {
+        HomeScreen(Settings(targetReps = Settings.TARGET_OFF), canStart = true, {}, {}, {}, {}, {})
+    }
+
+    private fun activeWithTarget(reps: Int, target: Int) = base().copy(
+        phase = SetPhase.ACTIVE, setNumber = 3, targetReps = target,
+        currentRepTimes = List(reps) { now - sec(30.0 - it * 2) },
+        completedSets = listOf(SetRecord(1, 10, CountMode.MOTION, 0, 1), SetRecord(2, 10, CountMode.MOTION, 0, 1)),
+    )
+
+    @Test fun activeSetWithTarget() = shoot("18-active-target") {
+        WorkoutScreen(activeWithTarget(7, 10), ambient = false, repPulses = emptyFlow(), onCommand = {}, onSwitchMode = {})
+    }
+
+    @Test fun activeSetWithTargetAmbient() = shoot("19-active-target-ambient") {
+        WorkoutScreen(activeWithTarget(7, 10), ambient = true, repPulses = emptyFlow(), onCommand = {}, onSwitchMode = {})
+    }
+
+    @Config(qualifiers = "w192dp-h192dp-round-watch-xhdpi")
+    @Test fun activeSetPastTargetSmallWatch() = shoot("20-active-target-small") {
+        WorkoutScreen(activeWithTarget(12, 10).copy(phase = SetPhase.END_CANDIDATE, setNumber = 12), ambient = false, repPulses = emptyFlow(), onCommand = {}, onSwitchMode = {})
     }
 }

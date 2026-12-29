@@ -81,6 +81,9 @@ Each row is at least **3 sets of 8–15 reps**, unless the row says otherwise. R
 | S8 | Manual "End set" | rest from now |
 | S9 | Switch Motion → Tap mid-workout | set number and state kept |
 | S10 | End workout | summary with sets, total, duration, reps per set |
+| S11 | Target 10, do exactly 10 reps and stop | distinct target haptic on rep 10, rest starts ~2–3 s later, rest end counts from rep 10 |
+| S12 | Target 8, do 10 reps without pausing | target haptic once on rep 8, all 10 reps in one set |
+| S13 | Target Off | sets end on the normal inactivity timeout (as S1) |
 
 ## Robustness tests
 
